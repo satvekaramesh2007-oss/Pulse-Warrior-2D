@@ -36,6 +36,7 @@ let pulseEffect = 0;
 let damageFlash = 0;
 let defeatParticles = [];
 let enemyDamageFlash = [];
+let enemyTrails = [];
 
 const INVULNERABILITY_DURATION = 1.5;
 
@@ -267,6 +268,11 @@ function movePlayer(dt) {
 function updateEnemies(dt) {
     enemies.forEach((enemy, index) => {
         if (!enemy.alive) return;
+        enemyTrails.push({
+    x: enemy.x,
+    y: enemy.y,
+    life: 0.3
+});
 
 enemy.damageFlash = Math.max(
     0,
@@ -314,6 +320,10 @@ let dx = player.x - enemy.x;
 
         enemy.x += moveX * enemy.speed * dt;
         enemy.y += moveY * enemy.speed * dt;
+        enemyTrails = enemyTrails.filter(trail => {
+    trail.life -= dt;
+    return trail.life > 0;
+});
     });
 }
 
@@ -800,10 +810,26 @@ function drawDamageFlash() {
 }
 
 // Render everything
+function drawEnemyTrails() {
+    enemyTrails.forEach(trail => {
+        ctx.save();
 
+        ctx.globalAlpha = trail.life / 0.3;
+        ctx.fillStyle = "#ff4266";
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = "#ff4266";
+
+        ctx.beginPath();
+        ctx.arc(trail.x, trail.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    });
+}
 function draw() {
     drawBackground();
     drawHazards();
+    drawEnemyTrails();
     drawEnemies();
     drawDefeatParticles();
     drawPlayer();
