@@ -34,6 +34,8 @@ let damageCooldown = 0;
 let pulseCooldown = 0;
 let pulseEffect = 0;
 
+const INVULNERABILITY_DURATION = 1.5;
+
 let enemies = [];
 let hazards = [];
 let keys = {};
@@ -69,7 +71,6 @@ document.addEventListener("keyup", (e) => {
 // Start game
 
 startBtn.addEventListener("click", startGame);
-
 restartBtn.addEventListener("click", startGame);
 
 function startGame() {
@@ -105,7 +106,7 @@ function startGame() {
 
 }
 
-// 🛡️ Enemy Spawn Shield - Smart Enemy Positioning
+// Enemy Spawn Shield - Smart Enemy Positioning
 
 function createLevel() {
 
@@ -138,7 +139,7 @@ function createLevel() {
             attempts++;
         }
 
-                enemies.push({
+        enemies.push({
 
             x: enemyX,
             y: enemyY,
@@ -154,9 +155,6 @@ function createLevel() {
         });
 
     }
-
-}
-
 
     // Level 2 moving hazards
 
@@ -183,33 +181,7 @@ function createLevel() {
 
     }
 
-
-    // Level 2 hazards
-
-    if (level === 2) {
-
-        hazards.push(
-            {
-                x: 200,
-                y: 100,
-                width: 100,
-                height: 25,
-                direction: 1,
-                speed: 100
-            },
-            {
-                x: 600,
-                y: 350,
-                width: 120,
-                height: 25,
-                direction: -1,
-                speed: 130
-            }
-        );
-
-    }
-
-
+}
 
 // Main game loop
 
@@ -253,9 +225,9 @@ function update(dt) {
 
     }
 
-    damageCooldown -= dt;
-    pulseCooldown -= dt;
-    pulseEffect -= dt;
+    damageCooldown = Math.max(0, damageCooldown - dt);
+    pulseCooldown = Math.max(0, pulseCooldown - dt);
+    pulseEffect = Math.max(0, pulseEffect - dt);
 
     movePlayer(dt);
 
@@ -266,6 +238,8 @@ function update(dt) {
     chargeEnergy(dt);
 
     checkCollisions();
+
+    if (gameOver) return;
 
     checkLevelComplete();
 
@@ -410,8 +384,10 @@ function updateHazards(dt) {
 
         hazard.x += hazard.direction * hazard.speed * dt;
 
-        if (hazard.x < 0 ||
-            hazard.x + hazard.width > WIDTH) {
+        if (
+            hazard.x < 0 ||
+            hazard.x + hazard.width > WIDTH
+        ) {
 
             hazard.direction *= -1;
 
@@ -421,15 +397,43 @@ function updateHazards(dt) {
 
 }
 
+// 🛡️ Guardian Shield - Player Damage Function
+
+function damagePlayer(amount) {
+
+    // Protection active-na damage edukka koodathu
+
+    if (damageCooldown > 0 || gameOver) {
+        return;
+    }
+
+    health -= amount;
+
+    // Activate temporary protection
+
+    damageCooldown = INVULNERABILITY_DURATION;
+
+    if (health <= 0) {
+
+        health = 0;
+
+        endGame(false);
+
+    }
+
+}
+
 // Collision detection
 
 function checkCollisions() {
 
-    if (damageCooldown > 0) return;
+    if (damageCooldown > 0 || gameOver) return;
 
-    enemies.forEach(enemy => {
+    // Enemy collision
 
-        if (!enemy.alive) return;
+    for (const enemy of enemies) {
+
+        if (!enemy.alive) continue;
 
         const distance = Math.hypot(
             player.x - enemy.x,
@@ -438,22 +442,19 @@ function checkCollisions() {
 
         if (distance < player.radius + enemy.radius) {
 
-            health -= 10;
+            damagePlayer(10);
 
-            damageCooldown = 0.7;
-
-            if (health <= 0) {
-                health = 0;
-                endGame(false);
-            }
+            return;
 
         }
 
-    });
+    }
+
+    // Level 2 hazard collision
 
     if (level === 2) {
 
-        hazards.forEach(hazard => {
+        for (const hazard of hazards) {
 
             const collision =
 
@@ -464,18 +465,13 @@ function checkCollisions() {
 
             if (collision) {
 
-                health -= 10;
+                damagePlayer(10);
 
-                damageCooldown = 0.7;
-
-                if (health <= 0) {
-                    health = 0;
-                    endGame(false);
-                }
+                return;
 
             }
 
-        });
+        }
 
     }
 
@@ -499,6 +495,8 @@ function checkLevelComplete() {
             player.y = 260;
 
             energy = 0;
+
+            damageCooldown = 0;
 
             createLevel();
 
@@ -595,6 +593,15 @@ function drawBackground() {
 // Draw player
 
 function drawPlayer() {
+
+    // Blink effect during protection
+
+    if (
+        damageCooldown > 0 &&
+        Math.floor(damageCooldown * 10) % 2 === 0
+    ) {
+        return;
+    }
 
     ctx.beginPath();
 
