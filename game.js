@@ -414,18 +414,29 @@ function pulseAttack() {
 
 // Hazard movement
 
+// Dynamic Hazard Patterns - Level 2
+
 function updateHazards(dt) {
+
+    if (level !== 2) return;
 
     hazards.forEach(hazard => {
 
         hazard.x += hazard.direction * hazard.speed * dt;
 
-        if (
-            hazard.x < 0 ||
-            hazard.x + hazard.width > WIDTH
-        ) {
+        // Reverse at left boundary
+        if (hazard.x <= 0) {
 
-            hazard.direction *= -1;
+            hazard.x = 0;
+            hazard.direction = 1;
+
+        }
+
+        // Reverse at right boundary
+        else if (hazard.x + hazard.width >= WIDTH) {
+
+            hazard.x = WIDTH - hazard.width;
+            hazard.direction = -1;
 
         }
 
