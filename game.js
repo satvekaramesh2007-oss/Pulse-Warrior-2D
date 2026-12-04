@@ -93,6 +93,8 @@ function startGame() {
     damageFlash = 0;
     defeatParticles = [];
 
+    player.dashTime = 0;
+    player.dashCooldown = 0;
     player.x = 450;
     player.y = 260;
 
@@ -140,15 +142,15 @@ function createLevel() {
         }
 
         enemies.push({
-    x: enemyX,
-    y: enemyY,
-    radius: 16,
-    speed: level === 1 ? 65 : 85,
-    alive: true,
-    health: 100,
-    maxHealth: 100,
-    color: "#ff4266"
-});
+            x: enemyX,
+            y: enemyY,
+            radius: 16,
+            speed: level === 1 ? 65 : 85,
+            alive: true,
+            health: 100,
+            maxHealth: 100,
+            color: "#ff4266"
+        });
     }
 
     // Level 2 moving hazards
@@ -231,7 +233,7 @@ function update(dt) {
     updateHUD();
 }
 
-// Player movement
+// Player movement + Dash
 
 function movePlayer(dt) {
     let dx = 0;
@@ -250,8 +252,35 @@ function movePlayer(dt) {
         dy /= length;
     }
 
-    player.x += dx * player.speed * dt;
-    player.y += dy * player.speed * dt;
+    // Dash cooldown and duration
+
+    player.dashTime = Math.max(
+        0,
+        (player.dashTime || 0) - dt
+    );
+
+    player.dashCooldown = Math.max(
+        0,
+        (player.dashCooldown || 0) - dt
+    );
+
+    // Activate dash with SHIFT
+
+    if (
+        keys["shift"] &&
+        length > 0 &&
+        player.dashCooldown <= 0
+    ) {
+        player.dashTime = 0.15;
+        player.dashCooldown = 1.2;
+    }
+
+    const currentSpeed = player.dashTime > 0
+        ? player.speed * 3
+        : player.speed;
+
+    player.x += dx * currentSpeed * dt;
+    player.y += dy * currentSpeed * dt;
 
     player.x = Math.max(
         player.radius,
@@ -269,18 +298,19 @@ function movePlayer(dt) {
 function updateEnemies(dt) {
     enemies.forEach((enemy, index) => {
         if (!enemy.alive) return;
+
         enemyTrails.push({
-    x: enemy.x,
-    y: enemy.y,
-    life: 0.3
-});
+            x: enemy.x,
+            y: enemy.y,
+            life: 0.3
+        });
 
-enemy.damageFlash = Math.max(
-    0,
-    (enemy.damageFlash || 0) - dt
-);
+        enemy.damageFlash = Math.max(
+            0,
+            (enemy.damageFlash || 0) - dt
+        );
 
-let dx = player.x - enemy.x;
+        let dx = player.x - enemy.x;
         let dy = player.y - enemy.y;
 
         const distance = Math.hypot(dx, dy);
@@ -321,10 +351,11 @@ let dx = player.x - enemy.x;
 
         enemy.x += moveX * enemy.speed * dt;
         enemy.y += moveY * enemy.speed * dt;
+
         enemyTrails = enemyTrails.filter(trail => {
-    trail.life -= dt;
-    return trail.life > 0;
-});
+            trail.life -= dt;
+            return trail.life > 0;
+        });
     });
 }
 
@@ -371,9 +402,11 @@ function pulseAttack() {
             player.x - enemy.x,
             player.y - enemy.y
         );
-if (distance < 150) {
-    enemy.health -= 50;
-    enemy.damageFlash = 0.2;
+
+        if (distance < 150) {
+            enemy.health -= 50;
+            enemy.damageFlash = 0.2;
+
             if (enemy.health <= 0) {
                 enemy.health = 0;
 
@@ -613,15 +646,16 @@ function drawPlayer() {
         0,
         Math.PI * 2
     );
-ctx.fillStyle = player.color;
 
-ctx.shadowBlur = damageCooldown > 0 ? 35 : 20;
+    ctx.fillStyle = player.color;
 
-ctx.shadowColor = damageCooldown > 0
-    ? "#ffffff"
-    : "#00eaff";
+    ctx.shadowBlur = damageCooldown > 0 ? 35 : 20;
 
-ctx.fill();
+    ctx.shadowColor = damageCooldown > 0
+        ? "#ffffff"
+        : "#00eaff";
+
+    ctx.fill();
     ctx.shadowBlur = 0;
 
     ctx.fillStyle = "white";
@@ -696,16 +730,16 @@ function drawEnemies() {
         );
 
         ctx.fillStyle = enemy.damageFlash > 0
-    ? "#ffffff"
-    : enemy.color;
+            ? "#ffffff"
+            : enemy.color;
 
-ctx.shadowBlur = enemy.damageFlash > 0 ? 25 : 15;
+        ctx.shadowBlur = enemy.damageFlash > 0 ? 25 : 15;
 
-ctx.shadowColor = enemy.damageFlash > 0
-    ? "#ffffff"
-    : "#ff4266";
+        ctx.shadowColor = enemy.damageFlash > 0
+            ? "#ffffff"
+            : "#ff4266";
 
-ctx.fill();
+        ctx.fill();
         ctx.shadowBlur = 0;
 
         // Draw health bar
@@ -810,13 +844,14 @@ function drawDamageFlash() {
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
-// Render everything
+// Draw enemy trails
+
 function drawEnemyTrails() {
     enemyTrails.forEach(trail => {
         ctx.save();
 
         ctx.globalAlpha = trail.life / 0.3;
-       ctx.fillStyle = trail.life > 0.15 ? "#ff4266" : "#ff8fab";
+        ctx.fillStyle = trail.life > 0.15 ? "#ff4266" : "#ff8fab";
         ctx.shadowBlur = 15;
         ctx.shadowColor = "#ff4266";
 
@@ -827,6 +862,29 @@ function drawEnemyTrails() {
         ctx.restore();
     });
 }
+
+// Draw player trails
+
+function drawPlayerTrails() {
+    playerTrails = playerTrails.filter(trail => trail.life > 0);
+
+    playerTrails.forEach(trail => {
+        ctx.save();
+        ctx.globalAlpha = trail.life / 0.3;
+        ctx.fillStyle = "#00eaff";
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = "#00eaff";
+
+        ctx.beginPath();
+        ctx.arc(trail.x, trail.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    });
+}
+
+// Render everything
+
 function draw() {
     drawBackground();
     drawHazards();
