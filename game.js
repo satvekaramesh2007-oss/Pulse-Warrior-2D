@@ -815,7 +815,7 @@ function drawEnemyTrails() {
         ctx.save();
 
         ctx.globalAlpha = trail.life / 0.3;
-        ctx.fillStyle = "#ff4266";
+       ctx.fillStyle = trail.life > 0.15 ? "#ff4266" : "#ff8fab";
         ctx.shadowBlur = 15;
         ctx.shadowColor = "#ff4266";
 
