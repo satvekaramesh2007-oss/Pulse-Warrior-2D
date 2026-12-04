@@ -592,10 +592,48 @@ function drawBackground() {
 
 // Draw player
 
+// Pulse Aura - Energy Charging Visual Effect
+
 function drawPlayer() {
 
-    // Blink effect during protection
+    // Energy charging aura
+    if (energy > 0) {
 
+        const chargeProgress = energy / 100;
+
+        const auraRadius =
+            player.radius + 8 + chargeProgress * 18;
+
+        ctx.save();
+
+        ctx.beginPath();
+
+        ctx.arc(
+            player.x,
+            player.y,
+            auraRadius,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.strokeStyle =
+            energy >= 100 ? "#00ff88" : "#00eaff";
+
+        ctx.lineWidth = energy >= 100 ? 4 : 2;
+
+        ctx.globalAlpha = 0.3 + chargeProgress * 0.7;
+
+        ctx.shadowBlur = energy >= 100 ? 25 : 12;
+
+        ctx.shadowColor =
+            energy >= 100 ? "#00ff88" : "#00eaff";
+
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    // Protection blink effect
     if (
         damageCooldown > 0 &&
         Math.floor(damageCooldown * 10) % 2 === 0
@@ -603,6 +641,7 @@ function drawPlayer() {
         return;
     }
 
+    // Draw player
     ctx.beginPath();
 
     ctx.arc(
@@ -633,7 +672,6 @@ function drawPlayer() {
         player.x,
         player.y + 4
     );
-
 }
 
 // Draw enemies
