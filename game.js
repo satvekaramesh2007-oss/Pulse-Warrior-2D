@@ -34,6 +34,7 @@ let damageCooldown = 0;
 let pulseCooldown = 0;
 let pulseEffect = 0;
 let damageFlash = 0;
+let defeatParticles = [];
 
 const INVULNERABILITY_DURATION = 1.5;
 
@@ -87,6 +88,7 @@ function startGame() {
     pulseCooldown = 0;
     pulseEffect = 0;
     damageFlash = 0;
+    defeatParticles = [];
 
     player.x = 450;
     player.y = 260;
@@ -209,6 +211,8 @@ function update(dt) {
     pulseCooldown = Math.max(0, pulseCooldown - dt);
     pulseEffect = Math.max(0, pulseEffect - dt);
     damageFlash = Math.max(0, damageFlash - dt);
+
+    updateDefeatParticles(dt);
 
     movePlayer(dt);
     updateEnemies(dt);
@@ -351,6 +355,7 @@ function pulseAttack() {
         );
 
         if (distance < 150) {
+            createDefeatParticles(enemy.x, enemy.y, enemy.color);
             enemy.alive = false;
             score += 100;
         }
@@ -599,6 +604,49 @@ function drawPlayer() {
     );
 }
 
+// Commit 12 - Enemy Defeat Particles
+
+function createDefeatParticles(x, y, color) {
+    for (let i = 0; i < 12; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 50 + Math.random() * 120;
+
+        defeatParticles.push({
+            x: x,
+            y: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 0.5,
+            maxLife: 0.5,
+            color: color
+        });
+    }
+}
+
+function updateDefeatParticles(dt) {
+    defeatParticles.forEach(particle => {
+        particle.x += particle.vx * dt;
+        particle.y += particle.vy * dt;
+        particle.life -= dt;
+    });
+
+    defeatParticles = defeatParticles.filter(
+        particle => particle.life > 0
+    );
+}
+
+function drawDefeatParticles() {
+    defeatParticles.forEach(particle => {
+        ctx.save();
+        ctx.globalAlpha = particle.life / particle.maxLife;
+        ctx.fillStyle = particle.color;
+        ctx.beginPath();
+        ctx.arc(particle.x, particle.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    });
+}
+
 // Draw enemies
 
 function drawEnemies() {
@@ -709,6 +757,7 @@ function draw() {
     drawBackground();
     drawHazards();
     drawEnemies();
+    drawDefeatParticles();
     drawPlayer();
     drawPulse();
     drawDamageFlash();
