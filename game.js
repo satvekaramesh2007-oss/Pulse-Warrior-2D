@@ -286,27 +286,63 @@ function movePlayer(dt) {
 
 // Enemy AI
 
+// Pack Tactics - Smart Enemy Movement
+
 function updateEnemies(dt) {
 
-    enemies.forEach(enemy => {
+    enemies.forEach((enemy, index) => {
 
         if (!enemy.alive) return;
 
-        const dx = player.x - enemy.x;
-        const dy = player.y - enemy.y;
+        // Move towards player
+        let dx = player.x - enemy.x;
+        let dy = player.y - enemy.y;
 
         const distance = Math.hypot(dx, dy);
 
+        let moveX = 0;
+        let moveY = 0;
+
         if (distance > 0) {
-
-            enemy.x += (dx / distance) * enemy.speed * dt;
-
-            enemy.y += (dy / distance) * enemy.speed * dt;
-
+            moveX = dx / distance;
+            moveY = dy / distance;
         }
 
-    });
+        // Avoid overlapping other enemies
+        enemies.forEach((other, otherIndex) => {
 
+            if (index === otherIndex || !other.alive) return;
+
+            const separationX = enemy.x - other.x;
+            const separationY = enemy.y - other.y;
+
+            const separationDistance = Math.hypot(
+                separationX,
+                separationY
+            );
+
+            if (separationDistance > 0 && separationDistance < 45) {
+
+                const force = (45 - separationDistance) / 45;
+
+                moveX += (separationX / separationDistance) * force;
+                moveY += (separationY / separationDistance) * force;
+            }
+        });
+
+        // Normalize movement
+        const moveLength = Math.hypot(moveX, moveY);
+
+        if (moveLength > 0) {
+            moveX /= moveLength;
+            moveY /= moveLength;
+        }
+
+        // Apply movement
+        enemy.x += moveX * enemy.speed * dt;
+        enemy.y += moveY * enemy.speed * dt;
+
+    });
 }
 
 // Energy charging
