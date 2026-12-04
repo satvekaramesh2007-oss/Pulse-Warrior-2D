@@ -138,7 +138,7 @@ function createLevel() {
             attempts++;
         }
 
-        enemies.push({
+                enemies.push({
 
             x: enemyX,
             y: enemyY,
@@ -154,6 +154,9 @@ function createLevel() {
         });
 
     }
+
+}
+
 
     // Level 2 moving hazards
 
@@ -180,7 +183,7 @@ function createLevel() {
 
     }
 
-}
+
     // Level 2 hazards
 
     if (level === 2) {
@@ -206,7 +209,7 @@ function createLevel() {
 
     }
 
-}
+
 
 // Main game loop
 
