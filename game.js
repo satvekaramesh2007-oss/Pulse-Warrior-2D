@@ -590,20 +590,37 @@ function endGame(won) {
 
 // HUD
 
+// HUD - Pulse Cooldown Indicator
+
 function updateHUD() {
 
     levelText.textContent = level;
-
     scoreText.textContent = score;
-
     healthText.textContent = health;
-
     timerText.textContent = timeLeft;
 
     energyFill.style.width = energy + "%";
-
     energyText.textContent = Math.floor(energy) + "%";
 
+    // Pulse attack status
+    if (pulseCooldown > 0) {
+
+        energyText.textContent =
+            "COOLDOWN: " + pulseCooldown.toFixed(1) + "s";
+
+        energyFill.style.width =
+            ((1.5 - pulseCooldown) / 1.5 * 100) + "%";
+
+    } else if (energy >= 100) {
+
+        energyText.textContent = "PULSE READY!";
+
+    } else {
+
+        energyText.textContent =
+            Math.floor(energy) + "%";
+
+    }
 }
 
 // Draw background
