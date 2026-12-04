@@ -137,13 +137,15 @@ function createLevel() {
         }
 
         enemies.push({
-            x: enemyX,
-            y: enemyY,
-            radius: 16,
-            speed: level === 1 ? 65 : 85,
-            alive: true,
-            color: "#ff4266"
-        });
+    x: enemyX,
+    y: enemyY,
+    radius: 16,
+    speed: level === 1 ? 65 : 85,
+    alive: true,
+    health: 100,
+    maxHealth: 100,
+    color: "#ff4266"
+});
     }
 
     // Level 2 moving hazards
@@ -342,7 +344,6 @@ function pulseAttack() {
     if (energy < 100 || pulseCooldown > 0) return;
 
     energy = 0;
-
     pulseCooldown = 1.5;
     pulseEffect = 0.5;
 
@@ -355,9 +356,20 @@ function pulseAttack() {
         );
 
         if (distance < 150) {
-            createDefeatParticles(enemy.x, enemy.y, enemy.color);
-            enemy.alive = false;
-            score += 100;
+            enemy.health -= 50;
+
+            if (enemy.health <= 0) {
+                enemy.health = 0;
+
+                createDefeatParticles(
+                    enemy.x,
+                    enemy.y,
+                    enemy.color
+                );
+
+                enemy.alive = false;
+                score += 100;
+            }
         }
     });
 }
@@ -653,6 +665,7 @@ function drawEnemies() {
     enemies.forEach(enemy => {
         if (!enemy.alive) return;
 
+        // Draw enemy
         ctx.beginPath();
 
         ctx.arc(
@@ -669,6 +682,27 @@ function drawEnemies() {
         ctx.fill();
 
         ctx.shadowBlur = 0;
+
+        // Draw health bar
+        const barWidth = 40;
+        const barHeight = 5;
+        const healthPercentage = enemy.health / enemy.maxHealth;
+
+        ctx.fillStyle = "#333";
+        ctx.fillRect(
+            enemy.x - barWidth / 2,
+            enemy.y - 28,
+            barWidth,
+            barHeight
+        );
+
+        ctx.fillStyle = healthPercentage > 0.5 ? "#00ff88" : "#ff3333";
+        ctx.fillRect(
+            enemy.x - barWidth / 2,
+            enemy.y - 28,
+            barWidth * healthPercentage,
+            barHeight
+        );
     });
 }
 
