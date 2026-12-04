@@ -33,6 +33,7 @@ let timerAccumulator = 0;
 let damageCooldown = 0;
 let pulseCooldown = 0;
 let pulseEffect = 0;
+let damageFlash = 0;
 
 const INVULNERABILITY_DURATION = 1.5;
 
@@ -51,7 +52,6 @@ const player = {
 // Keyboard controls
 
 document.addEventListener("keydown", (e) => {
-
     keys[e.key.toLowerCase()] = true;
 
     if (e.code === "Space") {
@@ -61,7 +61,6 @@ document.addEventListener("keydown", (e) => {
             pulseAttack();
         }
     }
-
 });
 
 document.addEventListener("keyup", (e) => {
@@ -74,7 +73,6 @@ startBtn.addEventListener("click", startGame);
 restartBtn.addEventListener("click", startGame);
 
 function startGame() {
-
     level = 1;
     score = 0;
     health = 100;
@@ -88,6 +86,7 @@ function startGame() {
     damageCooldown = 0;
     pulseCooldown = 0;
     pulseEffect = 0;
+    damageFlash = 0;
 
     player.x = 450;
     player.y = 260;
@@ -103,27 +102,23 @@ function startGame() {
     lastTime = performance.now();
 
     requestAnimationFrame(gameLoop);
-
 }
 
 // Enemy Spawn Shield - Smart Enemy Positioning
 
 function createLevel() {
-
     enemies = [];
     hazards = [];
 
     const enemyCount = level === 1 ? 3 : 5;
 
     for (let i = 0; i < enemyCount; i++) {
-
         let enemyX;
         let enemyY;
         let safeSpawn = false;
         let attempts = 0;
 
         while (!safeSpawn && attempts < 100) {
-
             enemyX = 100 + Math.random() * 700;
             enemyY = 80 + Math.random() * 360;
 
@@ -140,26 +135,18 @@ function createLevel() {
         }
 
         enemies.push({
-
             x: enemyX,
             y: enemyY,
-
             radius: 16,
-
             speed: level === 1 ? 65 : 85,
-
             alive: true,
-
             color: "#ff4266"
-
         });
-
     }
 
     // Level 2 moving hazards
 
     if (level === 2) {
-
         hazards.push(
             {
                 x: 200,
@@ -178,15 +165,12 @@ function createLevel() {
                 speed: 130
             }
         );
-
     }
-
 }
 
 // Main game loop
 
 function gameLoop(timestamp) {
-
     if (!gameRunning) return;
 
     const deltaTime = Math.min(
@@ -202,19 +186,16 @@ function gameLoop(timestamp) {
     if (gameRunning) {
         requestAnimationFrame(gameLoop);
     }
-
 }
 
 // Update game
 
 function update(dt) {
-
     if (gameOver) return;
 
     timerAccumulator += dt;
 
     if (timerAccumulator >= 1) {
-
         timeLeft--;
         timerAccumulator--;
 
@@ -222,35 +203,28 @@ function update(dt) {
             endGame(false);
             return;
         }
-
     }
 
     damageCooldown = Math.max(0, damageCooldown - dt);
     pulseCooldown = Math.max(0, pulseCooldown - dt);
     pulseEffect = Math.max(0, pulseEffect - dt);
+    damageFlash = Math.max(0, damageFlash - dt);
 
     movePlayer(dt);
-
     updateEnemies(dt);
-
     updateHazards(dt);
-
     chargeEnergy(dt);
-
     checkCollisions();
 
     if (gameOver) return;
 
     checkLevelComplete();
-
     updateHUD();
-
 }
 
 // Player movement
 
 function movePlayer(dt) {
-
     let dx = 0;
     let dy = 0;
 
@@ -263,10 +237,8 @@ function movePlayer(dt) {
     const length = Math.hypot(dx, dy);
 
     if (length > 0) {
-
         dx /= length;
         dy /= length;
-
     }
 
     player.x += dx * player.speed * dt;
@@ -281,20 +253,14 @@ function movePlayer(dt) {
         player.radius,
         Math.min(HEIGHT - player.radius, player.y)
     );
-
 }
 
-// Enemy AI
-
-// Pack Tactics - Smart Enemy Movement
+// Enemy AI - Pack Tactics
 
 function updateEnemies(dt) {
-
     enemies.forEach((enemy, index) => {
-
         if (!enemy.alive) return;
 
-        // Move towards player
         let dx = player.x - enemy.x;
         let dy = player.y - enemy.y;
 
@@ -308,9 +274,7 @@ function updateEnemies(dt) {
             moveY = dy / distance;
         }
 
-        // Avoid overlapping other enemies
         enemies.forEach((other, otherIndex) => {
-
             if (index === otherIndex || !other.alive) return;
 
             const separationX = enemy.x - other.x;
@@ -322,7 +286,6 @@ function updateEnemies(dt) {
             );
 
             if (separationDistance > 0 && separationDistance < 45) {
-
                 const force = (45 - separationDistance) / 45;
 
                 moveX += (separationX / separationDistance) * force;
@@ -330,7 +293,6 @@ function updateEnemies(dt) {
             }
         });
 
-        // Normalize movement
         const moveLength = Math.hypot(moveX, moveY);
 
         if (moveLength > 0) {
@@ -338,21 +300,17 @@ function updateEnemies(dt) {
             moveY /= moveLength;
         }
 
-        // Apply movement
         enemy.x += moveX * enemy.speed * dt;
         enemy.y += moveY * enemy.speed * dt;
-
     });
 }
 
 // Energy charging
 
 function chargeEnergy(dt) {
-
     let nearby = false;
 
     enemies.forEach(enemy => {
-
         if (!enemy.alive) return;
 
         const distance = Math.hypot(
@@ -363,27 +321,20 @@ function chargeEnergy(dt) {
         if (distance < 110) {
             nearby = true;
         }
-
     });
 
     if (nearby) {
-
         energy += 30 * dt;
-
     } else {
-
         energy = Math.max(0, energy - 8 * dt);
-
     }
 
     energy = Math.min(100, energy);
-
 }
 
 // Pulse attack
 
 function pulseAttack() {
-
     if (energy < 100 || pulseCooldown > 0) return;
 
     energy = 0;
@@ -392,7 +343,6 @@ function pulseAttack() {
     pulseEffect = 0.5;
 
     enemies.forEach(enemy => {
-
         if (!enemy.alive) return;
 
         const distance = Math.hypot(
@@ -401,85 +351,57 @@ function pulseAttack() {
         );
 
         if (distance < 150) {
-
             enemy.alive = false;
-
             score += 100;
-
         }
-
     });
-
 }
-
-// Hazard movement
 
 // Dynamic Hazard Patterns - Level 2
 
 function updateHazards(dt) {
-
     if (level !== 2) return;
 
     hazards.forEach(hazard => {
-
         hazard.x += hazard.direction * hazard.speed * dt;
 
-        // Reverse at left boundary
         if (hazard.x <= 0) {
-
             hazard.x = 0;
             hazard.direction = 1;
-
         }
-
-        // Reverse at right boundary
         else if (hazard.x + hazard.width >= WIDTH) {
-
             hazard.x = WIDTH - hazard.width;
             hazard.direction = -1;
-
         }
-
     });
-
 }
 
-// 🛡️ Guardian Shield - Player Damage Function
+// Guardian Shield + Player Damage Feedback
 
 function damagePlayer(amount) {
-
-    // Protection active-na damage edukka koodathu
-
     if (damageCooldown > 0 || gameOver) {
         return;
     }
 
     health -= amount;
 
-    // Activate temporary protection
+    // Commit 11 - Damage Flash
+    damageFlash = 0.25;
 
     damageCooldown = INVULNERABILITY_DURATION;
 
     if (health <= 0) {
-
         health = 0;
-
         endGame(false);
-
     }
-
 }
 
 // Collision detection
 
 function checkCollisions() {
-
     if (damageCooldown > 0 || gameOver) return;
 
-    // Enemy collision
-
     for (const enemy of enemies) {
-
         if (!enemy.alive) continue;
 
         const distance = Math.hypot(
@@ -488,112 +410,78 @@ function checkCollisions() {
         );
 
         if (distance < player.radius + enemy.radius) {
-
             damagePlayer(10);
-
             return;
-
         }
-
     }
 
-    // Level 2 hazard collision
-
     if (level === 2) {
-
         for (const hazard of hazards) {
-
             const collision =
-
                 player.x + player.radius > hazard.x &&
                 player.x - player.radius < hazard.x + hazard.width &&
                 player.y + player.radius > hazard.y &&
                 player.y - player.radius < hazard.y + hazard.height;
 
             if (collision) {
-
                 damagePlayer(10);
-
                 return;
-
             }
-
         }
-
     }
-
 }
 
 // Level completion
 
 function checkLevelComplete() {
-
     const remaining = enemies.filter(
         enemy => enemy.alive
     ).length;
 
     if (remaining === 0) {
-
         if (level === 1) {
-
             level = 2;
 
             player.x = 450;
             player.y = 260;
 
             energy = 0;
-
             damageCooldown = 0;
 
             createLevel();
-
             updateHUD();
-
         } else {
-
             endGame(true);
-
         }
-
     }
-
 }
 
 // Win / Lose
 
 function endGame(won) {
-
     gameRunning = false;
     gameOver = true;
 
     overlay.style.display = "flex";
 
     if (won) {
-
         overlayTitle.textContent = "VICTORY!";
 
         overlayMessage.textContent =
             "Congratulations! You completed both levels. Final Score: " + score;
-
     } else {
-
         overlayTitle.textContent = "GAME OVER";
 
         overlayMessage.textContent =
             "Your mission failed! Final Score: " + score;
-
     }
 
     startBtn.textContent = "PLAY AGAIN";
-
 }
-
-// HUD
 
 // HUD - Pulse Cooldown Indicator
 
 function updateHUD() {
-
     levelText.textContent = level;
     scoreText.textContent = score;
     healthText.textContent = health;
@@ -602,9 +490,7 @@ function updateHUD() {
     energyFill.style.width = energy + "%";
     energyText.textContent = Math.floor(energy) + "%";
 
-    // Pulse attack status
     if (pulseCooldown > 0) {
-
         energyText.textContent =
             "COOLDOWN: " + pulseCooldown.toFixed(1) + "s";
 
@@ -612,57 +498,42 @@ function updateHUD() {
             ((1.5 - pulseCooldown) / 1.5 * 100) + "%";
 
     } else if (energy >= 100) {
-
         energyText.textContent = "PULSE READY!";
 
     } else {
-
         energyText.textContent =
             Math.floor(energy) + "%";
-
     }
 }
 
 // Draw background
 
 function drawBackground() {
-
     ctx.fillStyle = "#101b31";
-
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
     ctx.strokeStyle = "#1d3150";
     ctx.lineWidth = 1;
 
     for (let x = 0; x < WIDTH; x += 40) {
-
         ctx.beginPath();
         ctx.moveTo(x, 0);
         ctx.lineTo(x, HEIGHT);
         ctx.stroke();
-
     }
 
     for (let y = 0; y < HEIGHT; y += 40) {
-
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(WIDTH, y);
         ctx.stroke();
-
     }
-
 }
 
-// Draw player
-
-// Pulse Aura - Energy Charging Visual Effect
+// Draw player - Pulse Aura
 
 function drawPlayer() {
-
-    // Energy charging aura
     if (energy > 0) {
-
         const chargeProgress = energy / 100;
 
         const auraRadius =
@@ -671,7 +542,6 @@ function drawPlayer() {
         ctx.save();
 
         ctx.beginPath();
-
         ctx.arc(
             player.x,
             player.y,
@@ -684,20 +554,16 @@ function drawPlayer() {
             energy >= 100 ? "#00ff88" : "#00eaff";
 
         ctx.lineWidth = energy >= 100 ? 4 : 2;
-
         ctx.globalAlpha = 0.3 + chargeProgress * 0.7;
-
         ctx.shadowBlur = energy >= 100 ? 25 : 12;
 
         ctx.shadowColor =
             energy >= 100 ? "#00ff88" : "#00eaff";
 
         ctx.stroke();
-
         ctx.restore();
     }
 
-    // Protection blink effect
     if (
         damageCooldown > 0 &&
         Math.floor(damageCooldown * 10) % 2 === 0
@@ -705,7 +571,6 @@ function drawPlayer() {
         return;
     }
 
-    // Draw player
     ctx.beginPath();
 
     ctx.arc(
@@ -717,18 +582,14 @@ function drawPlayer() {
     );
 
     ctx.fillStyle = player.color;
-
     ctx.shadowBlur = 20;
     ctx.shadowColor = "#00eaff";
-
     ctx.fill();
 
     ctx.shadowBlur = 0;
 
     ctx.fillStyle = "white";
-
     ctx.font = "bold 11px Arial";
-
     ctx.textAlign = "center";
 
     ctx.fillText(
@@ -741,9 +602,7 @@ function drawPlayer() {
 // Draw enemies
 
 function drawEnemies() {
-
     enemies.forEach(enemy => {
-
         if (!enemy.alive) return;
 
         ctx.beginPath();
@@ -757,27 +616,18 @@ function drawEnemies() {
         );
 
         ctx.fillStyle = enemy.color;
-
         ctx.shadowBlur = 15;
         ctx.shadowColor = "#ff4266";
-
         ctx.fill();
 
         ctx.shadowBlur = 0;
-
     });
-
 }
 
-// Draw hazards
-
-// Level 2 - Hazard Alert System
+// Draw hazards - Hazard Alert System
 
 function drawHazards() {
-
     hazards.forEach(hazard => {
-
-        // Find distance between player and hazard
         const hazardCenterX = hazard.x + hazard.width / 2;
         const hazardCenterY = hazard.y + hazard.height / 2;
 
@@ -786,15 +636,12 @@ function drawHazards() {
             player.y - hazardCenterY
         );
 
-        // Activate warning when player is nearby
         const dangerNearby = distance < 120;
 
         ctx.save();
 
         ctx.fillStyle = dangerNearby ? "#ff3333" : "#ff9d00";
-
         ctx.shadowBlur = dangerNearby ? 30 : 15;
-
         ctx.shadowColor = dangerNearby ? "#ff3333" : "#ff9d00";
 
         ctx.fillRect(
@@ -804,9 +651,7 @@ function drawHazards() {
             hazard.height
         );
 
-        // Warning border
         if (dangerNearby) {
-
             ctx.strokeStyle = "#ffffff";
             ctx.lineWidth = 2;
 
@@ -816,23 +661,18 @@ function drawHazards() {
                 hazard.width,
                 hazard.height
             );
-
         }
 
         ctx.restore();
-
     });
-
 }
 
 // Draw pulse effect
 
 function drawPulse() {
-
     if (pulseEffect <= 0) return;
 
     const progress = 1 - pulseEffect / 0.5;
-
     const radius = 150 * progress;
 
     ctx.beginPath();
@@ -846,31 +686,32 @@ function drawPulse() {
     );
 
     ctx.strokeStyle = "#00ffcc";
-
     ctx.lineWidth = 5;
-
     ctx.globalAlpha = 1 - progress;
 
     ctx.stroke();
 
     ctx.globalAlpha = 1;
+}
 
+// Commit 11 - Player Damage Flash Effect
+
+function drawDamageFlash() {
+    if (damageFlash <= 0) return;
+
+    ctx.fillStyle = `rgba(255, 0, 0, ${damageFlash * 0.8})`;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
 // Render everything
 
 function draw() {
-
     drawBackground();
-
     drawHazards();
-
     drawEnemies();
-
     drawPlayer();
-
     drawPulse();
-
+    drawDamageFlash();
 }
 
 // Initial screen
