@@ -105,7 +105,7 @@ function startGame() {
 
 }
 
-// Create levels
+// 🛡️ Enemy Spawn Shield - Smart Enemy Positioning
 
 function createLevel() {
 
@@ -116,21 +116,71 @@ function createLevel() {
 
     for (let i = 0; i < enemyCount; i++) {
 
+        let enemyX;
+        let enemyY;
+        let safeSpawn = false;
+        let attempts = 0;
+
+        while (!safeSpawn && attempts < 100) {
+
+            enemyX = 100 + Math.random() * 700;
+            enemyY = 80 + Math.random() * 360;
+
+            const distance = Math.hypot(
+                player.x - enemyX,
+                player.y - enemyY
+            );
+
+            if (distance >= 180) {
+                safeSpawn = true;
+            }
+
+            attempts++;
+        }
+
         enemies.push({
 
-            x: 100 + Math.random() * 700,
-            y: 80 + Math.random() * 360,
+            x: enemyX,
+            y: enemyY,
 
             radius: 16,
+
             speed: level === 1 ? 65 : 85,
 
             alive: true,
+
             color: "#ff4266"
 
         });
 
     }
 
+    // Level 2 moving hazards
+
+    if (level === 2) {
+
+        hazards.push(
+            {
+                x: 200,
+                y: 100,
+                width: 100,
+                height: 25,
+                direction: 1,
+                speed: 100
+            },
+            {
+                x: 600,
+                y: 350,
+                width: 120,
+                height: 25,
+                direction: -1,
+                speed: 130
+            }
+        );
+
+    }
+
+}
     // Level 2 hazards
 
     if (level === 2) {
