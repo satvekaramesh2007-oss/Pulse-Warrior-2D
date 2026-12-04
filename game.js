@@ -58,6 +58,17 @@ const player = {
 document.addEventListener("keydown", (e) => {
     keys[e.key.toLowerCase()] = true;
 
+    // Commit 21 - Keyboard Restart
+
+    if (
+        gameOver &&
+        (e.key.toLowerCase() === "r" || e.key === "Enter")
+    ) {
+        e.preventDefault();
+        startGame();
+        return;
+    }
+
     if (e.code === "Space") {
         e.preventDefault();
 
