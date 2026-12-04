@@ -37,6 +37,7 @@ let damageFlash = 0;
 let defeatParticles = [];
 let enemyDamageFlash = [];
 let enemyTrails = [];
+let playerTrails = [];
 
 const INVULNERABILITY_DURATION = 1.5;
 
@@ -830,6 +831,7 @@ function draw() {
     drawBackground();
     drawHazards();
     drawEnemyTrails();
+    drawPlayerTrails();
     drawEnemies();
     drawDefeatParticles();
     drawPlayer();
