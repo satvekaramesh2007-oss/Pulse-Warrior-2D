@@ -754,14 +754,31 @@ function drawEnemies() {
 
 // Draw hazards
 
+// Level 2 - Hazard Alert System
+
 function drawHazards() {
 
     hazards.forEach(hazard => {
 
-        ctx.fillStyle = "#ff9d00";
+        // Find distance between player and hazard
+        const hazardCenterX = hazard.x + hazard.width / 2;
+        const hazardCenterY = hazard.y + hazard.height / 2;
 
-        ctx.shadowBlur = 15;
-        ctx.shadowColor = "#ff9d00";
+        const distance = Math.hypot(
+            player.x - hazardCenterX,
+            player.y - hazardCenterY
+        );
+
+        // Activate warning when player is nearby
+        const dangerNearby = distance < 120;
+
+        ctx.save();
+
+        ctx.fillStyle = dangerNearby ? "#ff3333" : "#ff9d00";
+
+        ctx.shadowBlur = dangerNearby ? 30 : 15;
+
+        ctx.shadowColor = dangerNearby ? "#ff3333" : "#ff9d00";
 
         ctx.fillRect(
             hazard.x,
@@ -770,7 +787,22 @@ function drawHazards() {
             hazard.height
         );
 
-        ctx.shadowBlur = 0;
+        // Warning border
+        if (dangerNearby) {
+
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+
+            ctx.strokeRect(
+                hazard.x,
+                hazard.y,
+                hazard.width,
+                hazard.height
+            );
+
+        }
+
+        ctx.restore();
 
     });
 
