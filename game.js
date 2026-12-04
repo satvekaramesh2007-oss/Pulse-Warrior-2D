@@ -35,6 +35,7 @@ let pulseCooldown = 0;
 let pulseEffect = 0;
 let damageFlash = 0;
 let defeatParticles = [];
+let enemyDamageFlash = [];
 
 const INVULNERABILITY_DURATION = 1.5;
 
@@ -267,7 +268,12 @@ function updateEnemies(dt) {
     enemies.forEach((enemy, index) => {
         if (!enemy.alive) return;
 
-        let dx = player.x - enemy.x;
+enemy.damageFlash = Math.max(
+    0,
+    (enemy.damageFlash || 0) - dt
+);
+
+let dx = player.x - enemy.x;
         let dy = player.y - enemy.y;
 
         const distance = Math.hypot(dx, dy);
@@ -354,10 +360,9 @@ function pulseAttack() {
             player.x - enemy.x,
             player.y - enemy.y
         );
-
-        if (distance < 150) {
-            enemy.health -= 50;
-
+if (distance < 150) {
+    enemy.health -= 50;
+    enemy.damageFlash = 0.2;
             if (enemy.health <= 0) {
                 enemy.health = 0;
 
@@ -676,11 +681,17 @@ function drawEnemies() {
             Math.PI * 2
         );
 
-        ctx.fillStyle = enemy.color;
-        ctx.shadowBlur = 15;
-        ctx.shadowColor = "#ff4266";
-        ctx.fill();
+        ctx.fillStyle = enemy.damageFlash > 0
+    ? "#ffffff"
+    : enemy.color;
 
+ctx.shadowBlur = enemy.damageFlash > 0 ? 25 : 15;
+
+ctx.shadowColor = enemy.damageFlash > 0
+    ? "#ffffff"
+    : "#ff4266";
+
+ctx.fill();
         ctx.shadowBlur = 0;
 
         // Draw health bar
