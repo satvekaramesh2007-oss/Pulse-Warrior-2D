@@ -93,6 +93,9 @@ function startGame() {
     damageFlash = 0;
     defeatParticles = [];
 
+    playerTrails = [];
+    enemyTrails = [];
+
     player.dashTime = 0;
     player.dashCooldown = 0;
     player.x = 450;
@@ -233,7 +236,7 @@ function update(dt) {
     updateHUD();
 }
 
-// Player movement + Dash
+// Player movement + Dash + Dash Trail
 
 function movePlayer(dt) {
     let dx = 0;
@@ -281,6 +284,16 @@ function movePlayer(dt) {
 
     player.x += dx * currentSpeed * dt;
     player.y += dy * currentSpeed * dt;
+
+    // Commit 20 - Dash Trail Effect
+
+    if (player.dashTime > 0) {
+        playerTrails.push({
+            x: player.x,
+            y: player.y,
+            life: 0.3
+        });
+    }
 
     player.x = Math.max(
         player.radius,
@@ -863,9 +876,13 @@ function drawEnemyTrails() {
     });
 }
 
-// Draw player trails
+// Draw player trails - Commit 20
 
 function drawPlayerTrails() {
+    playerTrails.forEach(trail => {
+        trail.life -= 0.02;
+    });
+
     playerTrails = playerTrails.filter(trail => trail.life > 0);
 
     playerTrails.forEach(trail => {
