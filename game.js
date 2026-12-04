@@ -602,12 +602,15 @@ function drawPlayer() {
         0,
         Math.PI * 2
     );
+ctx.fillStyle = player.color;
 
-    ctx.fillStyle = player.color;
-    ctx.shadowBlur = 20;
-    ctx.shadowColor = "#00eaff";
-    ctx.fill();
+ctx.shadowBlur = damageCooldown > 0 ? 35 : 20;
 
+ctx.shadowColor = damageCooldown > 0
+    ? "#ffffff"
+    : "#00eaff";
+
+ctx.fill();
     ctx.shadowBlur = 0;
 
     ctx.fillStyle = "white";
