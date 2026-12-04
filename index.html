@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pulse Warrior</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="game-container">
+
+        <header>
+            <h1>⚡ PULSE WARRIOR</h1>
+            <p>Charge Your Energy. Defeat Your Enemies.</p>
+        </header>
+
+        <div class="hud">
+
+            <div class="hud-item">
+                <span>LEVEL</span>
+                <strong id="level">1</strong>
+            </div>
+
+            <div class="hud-item">
+                <span>SCORE</span>
+                <strong id="score">0</strong>
+            </div>
+
+            <div class="hud-item">
+                <span>HEALTH</span>
+                <strong id="health">100</strong>
+            </div>
+
+            <div class="hud-item">
+                <span>TIME</span>
+                <strong id="timer">120</strong>
+            </div>
+
+        </div>
+
+        <div class="energy-container">
+            <span>PULSE ENERGY</span>
+            <div class="energy-bar">
+                <div id="energyFill"></div>
+            </div>
+            <span id="energyText">0%</span>
+        </div>
+
+        <div class="canvas-container">
+            <canvas id="gameCanvas" width="900" height="520"></canvas>
+
+            <div id="overlay">
+                <h2 id="overlayTitle">PULSE WARRIOR</h2>
+                <p id="overlayMessage">
+                    Stay near dangerous enemies to charge your pulse.
+                </p>
+                <button id="startBtn">START GAME</button>
+            </div>
+        </div>
+
+        <div class="controls">
+            <p>⬆️⬇️⬅️➡️ / WASD - Move</p>
+            <p>SPACE - Pulse Attack</p>
+        </div>
+
+        <button id="restartBtn">RESTART GAME</button>
+
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>

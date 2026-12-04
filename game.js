@@ -1,0 +1,684 @@
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const levelText = document.getElementById("level");
+const scoreText = document.getElementById("score");
+const healthText = document.getElementById("health");
+const timerText = document.getElementById("timer");
+
+const energyFill = document.getElementById("energyFill");
+const energyText = document.getElementById("energyText");
+
+const overlay = document.getElementById("overlay");
+const overlayTitle = document.getElementById("overlayTitle");
+const overlayMessage = document.getElementById("overlayMessage");
+
+const startBtn = document.getElementById("startBtn");
+const restartBtn = document.getElementById("restartBtn");
+
+const WIDTH = canvas.width;
+const HEIGHT = canvas.height;
+
+let gameRunning = false;
+let gameOver = false;
+
+let level = 1;
+let score = 0;
+let health = 100;
+let timeLeft = 120;
+let energy = 0;
+
+let lastTime = 0;
+let timerAccumulator = 0;
+let damageCooldown = 0;
+let pulseCooldown = 0;
+let pulseEffect = 0;
+
+let enemies = [];
+let hazards = [];
+let keys = {};
+
+const player = {
+    x: 450,
+    y: 260,
+    radius: 15,
+    speed: 220,
+    color: "#00eaff"
+};
+
+// Keyboard controls
+
+document.addEventListener("keydown", (e) => {
+
+    keys[e.key.toLowerCase()] = true;
+
+    if (e.code === "Space") {
+        e.preventDefault();
+
+        if (gameRunning) {
+            pulseAttack();
+        }
+    }
+
+});
+
+document.addEventListener("keyup", (e) => {
+    keys[e.key.toLowerCase()] = false;
+});
+
+// Start game
+
+startBtn.addEventListener("click", startGame);
+
+restartBtn.addEventListener("click", startGame);
+
+function startGame() {
+
+    level = 1;
+    score = 0;
+    health = 100;
+    energy = 0;
+    timeLeft = 120;
+
+    gameOver = false;
+    gameRunning = true;
+
+    timerAccumulator = 0;
+    damageCooldown = 0;
+    pulseCooldown = 0;
+    pulseEffect = 0;
+
+    player.x = 450;
+    player.y = 260;
+
+    keys = {};
+
+    createLevel();
+
+    overlay.style.display = "none";
+
+    updateHUD();
+
+    lastTime = performance.now();
+
+    requestAnimationFrame(gameLoop);
+
+}
+
+// Create levels
+
+function createLevel() {
+
+    enemies = [];
+    hazards = [];
+
+    const enemyCount = level === 1 ? 3 : 5;
+
+    for (let i = 0; i < enemyCount; i++) {
+
+        enemies.push({
+
+            x: 100 + Math.random() * 700,
+            y: 80 + Math.random() * 360,
+
+            radius: 16,
+            speed: level === 1 ? 65 : 85,
+
+            alive: true,
+            color: "#ff4266"
+
+        });
+
+    }
+
+    // Level 2 hazards
+
+    if (level === 2) {
+
+        hazards.push(
+            {
+                x: 200,
+                y: 100,
+                width: 100,
+                height: 25,
+                direction: 1,
+                speed: 100
+            },
+            {
+                x: 600,
+                y: 350,
+                width: 120,
+                height: 25,
+                direction: -1,
+                speed: 130
+            }
+        );
+
+    }
+
+}
+
+// Main game loop
+
+function gameLoop(timestamp) {
+
+    if (!gameRunning) return;
+
+    const deltaTime = Math.min(
+        (timestamp - lastTime) / 1000,
+        0.05
+    );
+
+    lastTime = timestamp;
+
+    update(deltaTime);
+    draw();
+
+    if (gameRunning) {
+        requestAnimationFrame(gameLoop);
+    }
+
+}
+
+// Update game
+
+function update(dt) {
+
+    if (gameOver) return;
+
+    timerAccumulator += dt;
+
+    if (timerAccumulator >= 1) {
+
+        timeLeft--;
+        timerAccumulator--;
+
+        if (timeLeft <= 0) {
+            endGame(false);
+            return;
+        }
+
+    }
+
+    damageCooldown -= dt;
+    pulseCooldown -= dt;
+    pulseEffect -= dt;
+
+    movePlayer(dt);
+
+    updateEnemies(dt);
+
+    updateHazards(dt);
+
+    chargeEnergy(dt);
+
+    checkCollisions();
+
+    checkLevelComplete();
+
+    updateHUD();
+
+}
+
+// Player movement
+
+function movePlayer(dt) {
+
+    let dx = 0;
+    let dy = 0;
+
+    if (keys["arrowleft"] || keys["a"]) dx--;
+    if (keys["arrowright"] || keys["d"]) dx++;
+
+    if (keys["arrowup"] || keys["w"]) dy--;
+    if (keys["arrowdown"] || keys["s"]) dy++;
+
+    const length = Math.hypot(dx, dy);
+
+    if (length > 0) {
+
+        dx /= length;
+        dy /= length;
+
+    }
+
+    player.x += dx * player.speed * dt;
+    player.y += dy * player.speed * dt;
+
+    player.x = Math.max(
+        player.radius,
+        Math.min(WIDTH - player.radius, player.x)
+    );
+
+    player.y = Math.max(
+        player.radius,
+        Math.min(HEIGHT - player.radius, player.y)
+    );
+
+}
+
+// Enemy AI
+
+function updateEnemies(dt) {
+
+    enemies.forEach(enemy => {
+
+        if (!enemy.alive) return;
+
+        const dx = player.x - enemy.x;
+        const dy = player.y - enemy.y;
+
+        const distance = Math.hypot(dx, dy);
+
+        if (distance > 0) {
+
+            enemy.x += (dx / distance) * enemy.speed * dt;
+
+            enemy.y += (dy / distance) * enemy.speed * dt;
+
+        }
+
+    });
+
+}
+
+// Energy charging
+
+function chargeEnergy(dt) {
+
+    let nearby = false;
+
+    enemies.forEach(enemy => {
+
+        if (!enemy.alive) return;
+
+        const distance = Math.hypot(
+            player.x - enemy.x,
+            player.y - enemy.y
+        );
+
+        if (distance < 110) {
+            nearby = true;
+        }
+
+    });
+
+    if (nearby) {
+
+        energy += 30 * dt;
+
+    } else {
+
+        energy = Math.max(0, energy - 8 * dt);
+
+    }
+
+    energy = Math.min(100, energy);
+
+}
+
+// Pulse attack
+
+function pulseAttack() {
+
+    if (energy < 100 || pulseCooldown > 0) return;
+
+    energy = 0;
+
+    pulseCooldown = 1.5;
+    pulseEffect = 0.5;
+
+    enemies.forEach(enemy => {
+
+        if (!enemy.alive) return;
+
+        const distance = Math.hypot(
+            player.x - enemy.x,
+            player.y - enemy.y
+        );
+
+        if (distance < 150) {
+
+            enemy.alive = false;
+
+            score += 100;
+
+        }
+
+    });
+
+}
+
+// Hazard movement
+
+function updateHazards(dt) {
+
+    hazards.forEach(hazard => {
+
+        hazard.x += hazard.direction * hazard.speed * dt;
+
+        if (hazard.x < 0 ||
+            hazard.x + hazard.width > WIDTH) {
+
+            hazard.direction *= -1;
+
+        }
+
+    });
+
+}
+
+// Collision detection
+
+function checkCollisions() {
+
+    if (damageCooldown > 0) return;
+
+    enemies.forEach(enemy => {
+
+        if (!enemy.alive) return;
+
+        const distance = Math.hypot(
+            player.x - enemy.x,
+            player.y - enemy.y
+        );
+
+        if (distance < player.radius + enemy.radius) {
+
+            health -= 10;
+
+            damageCooldown = 0.7;
+
+            if (health <= 0) {
+                health = 0;
+                endGame(false);
+            }
+
+        }
+
+    });
+
+    if (level === 2) {
+
+        hazards.forEach(hazard => {
+
+            const collision =
+
+                player.x + player.radius > hazard.x &&
+                player.x - player.radius < hazard.x + hazard.width &&
+                player.y + player.radius > hazard.y &&
+                player.y - player.radius < hazard.y + hazard.height;
+
+            if (collision) {
+
+                health -= 10;
+
+                damageCooldown = 0.7;
+
+                if (health <= 0) {
+                    health = 0;
+                    endGame(false);
+                }
+
+            }
+
+        });
+
+    }
+
+}
+
+// Level completion
+
+function checkLevelComplete() {
+
+    const remaining = enemies.filter(
+        enemy => enemy.alive
+    ).length;
+
+    if (remaining === 0) {
+
+        if (level === 1) {
+
+            level = 2;
+
+            player.x = 450;
+            player.y = 260;
+
+            energy = 0;
+
+            createLevel();
+
+            updateHUD();
+
+        } else {
+
+            endGame(true);
+
+        }
+
+    }
+
+}
+
+// Win / Lose
+
+function endGame(won) {
+
+    gameRunning = false;
+    gameOver = true;
+
+    overlay.style.display = "flex";
+
+    if (won) {
+
+        overlayTitle.textContent = "VICTORY!";
+
+        overlayMessage.textContent =
+            "Congratulations! You completed both levels. Final Score: " + score;
+
+    } else {
+
+        overlayTitle.textContent = "GAME OVER";
+
+        overlayMessage.textContent =
+            "Your mission failed! Final Score: " + score;
+
+    }
+
+    startBtn.textContent = "PLAY AGAIN";
+
+}
+
+// HUD
+
+function updateHUD() {
+
+    levelText.textContent = level;
+
+    scoreText.textContent = score;
+
+    healthText.textContent = health;
+
+    timerText.textContent = timeLeft;
+
+    energyFill.style.width = energy + "%";
+
+    energyText.textContent = Math.floor(energy) + "%";
+
+}
+
+// Draw background
+
+function drawBackground() {
+
+    ctx.fillStyle = "#101b31";
+
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    ctx.strokeStyle = "#1d3150";
+    ctx.lineWidth = 1;
+
+    for (let x = 0; x < WIDTH; x += 40) {
+
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, HEIGHT);
+        ctx.stroke();
+
+    }
+
+    for (let y = 0; y < HEIGHT; y += 40) {
+
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(WIDTH, y);
+        ctx.stroke();
+
+    }
+
+}
+
+// Draw player
+
+function drawPlayer() {
+
+    ctx.beginPath();
+
+    ctx.arc(
+        player.x,
+        player.y,
+        player.radius,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fillStyle = player.color;
+
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = "#00eaff";
+
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = "white";
+
+    ctx.font = "bold 11px Arial";
+
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+        "P",
+        player.x,
+        player.y + 4
+    );
+
+}
+
+// Draw enemies
+
+function drawEnemies() {
+
+    enemies.forEach(enemy => {
+
+        if (!enemy.alive) return;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            enemy.x,
+            enemy.y,
+            enemy.radius,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fillStyle = enemy.color;
+
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = "#ff4266";
+
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+
+    });
+
+}
+
+// Draw hazards
+
+function drawHazards() {
+
+    hazards.forEach(hazard => {
+
+        ctx.fillStyle = "#ff9d00";
+
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = "#ff9d00";
+
+        ctx.fillRect(
+            hazard.x,
+            hazard.y,
+            hazard.width,
+            hazard.height
+        );
+
+        ctx.shadowBlur = 0;
+
+    });
+
+}
+
+// Draw pulse effect
+
+function drawPulse() {
+
+    if (pulseEffect <= 0) return;
+
+    const progress = 1 - pulseEffect / 0.5;
+
+    const radius = 150 * progress;
+
+    ctx.beginPath();
+
+    ctx.arc(
+        player.x,
+        player.y,
+        radius,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.strokeStyle = "#00ffcc";
+
+    ctx.lineWidth = 5;
+
+    ctx.globalAlpha = 1 - progress;
+
+    ctx.stroke();
+
+    ctx.globalAlpha = 1;
+
+}
+
+// Render everything
+
+function draw() {
+
+    drawBackground();
+
+    drawHazards();
+
+    drawEnemies();
+
+    drawPlayer();
+
+    drawPulse();
+
+}
+
+// Initial screen
+
+draw();
